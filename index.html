@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>My Indian Address Project — Spec v1.4 &amp; DIGIPIN v2.0</title>
+    <link rel="icon" href="data:," />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css"
+      crossorigin="anonymous"
+    />
+    <script type="importmap">
+      {
+        "imports": {
+          "topojson-client": "https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/+esm",
+          "@turf/bbox": "https://cdn.jsdelivr.net/npm/@turf/bbox@7.2.0/+esm",
+          "@turf/boolean-point-in-polygon": "https://cdn.jsdelivr.net/npm/@turf/boolean-point-in-polygon@7.2.0/+esm"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #f6f4ef;
+        --surface: #ffffff;
+        --surface-muted: #f0ece3;
+        --ink: #182026;
+        --ink-muted: #52606d;
+        --border: #ddd6c7;
+        --accent: #0f5c4d;
+        --accent-soft: #e3f2ee;
+        --saffron: #c2591b;
+        --saffron-soft: #fdf0e6;
+        --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--sans);
+        line-height: 1.45;
+      }
+
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px 20px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+      }
+
+      .brand {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .brand h1 {
+        margin: 0;
+        font-size: 1.15rem;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+
+      .brand p {
+        margin: 0;
+        font-size: 0.82rem;
+        color: var(--ink-muted);
+      }
+
+      .badges {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        border: 1px solid var(--border);
+        background: var(--surface-muted);
+        color: var(--ink);
+      }
+
+      .pill--green {
+        background: var(--accent-soft);
+        color: var(--accent);
+        border-color: #b7dfd5;
+      }
+
+      .pill--saffron {
+        background: var(--saffron-soft);
+        color: var(--saffron);
+        border-color: #f3ccb2;
+      }
+
+      .preset-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 20px;
+        background: var(--surface-muted);
+        border-bottom: 1px solid var(--border);
+      }
+
+      .preset-label {
+        font-size: 0.78rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--ink-muted);
+        margin-right: 4px;
+      }
+
+      .preset-btn {
+        appearance: none;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--ink);
+        padding: 6px 12px;
+        border-radius: 8px;
+        font-size: 0.82rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+      }
+
+      .preset-btn:hover {
+        border-color: var(--accent);
+      }
+
+      .preset-btn.is-active {
+        background: var(--accent);
+        color: #ffffff;
+        border-color: var(--accent);
+      }
+
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(340px, 1.05fr) minmax(360px, 0.95fr);
+        min-height: calc(100vh - 118px);
+      }
+
+      @media (max-width: 980px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .map-pane {
+        position: relative;
+        min-height: 440px;
+        border-right: 1px solid var(--border);
+        background: #e9e4d9;
+      }
+
+      #map {
+        width: 100%;
+        height: 100%;
+        min-height: 440px;
+      }
+
+      .map-overlay {
+        position: absolute;
+        left: 14px;
+        bottom: 14px;
+        z-index: 2;
+        background: rgba(255, 255, 255, 0.94);
+        backdrop-filter: blur(6px);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 8px 12px;
+        font-size: 0.78rem;
+        color: var(--ink);
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+      }
+
+      .map-overlay strong {
+        font-family: var(--mono);
+      }
+
+      .studio-pane {
+        padding: 18px 20px 28px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        overflow-y: auto;
+      }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 14px 16px;
+      }
+
+      .card-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+
+      .card-title {
+        margin: 0;
+        font-size: 0.85rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--ink-muted);
+      }
+
+      .digipin-banner {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        background: var(--accent-soft);
+        border: 1px solid #b7dfd5;
+        border-radius: 12px;
+        padding: 12px 16px;
+      }
+
+      .digipin-meta {
+        font-size: 0.76rem;
+        color: var(--accent);
+        font-weight: 600;
+      }
+
+      .digipin-code {
+        font-family: var(--mono);
+        font-size: 1.35rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        color: var(--accent);
+      }
+
+      .digipin-bare {
+        font-family: var(--mono);
+        font-size: 0.76rem;
+        color: var(--ink-muted);
+      }
+
+      .formatted-box {
+        margin: 0;
+        padding: 14px;
+        border-radius: 10px;
+        background: #faf8f4;
+        border: 1px solid var(--border);
+        font-family: var(--mono);
+        font-size: 0.94rem;
+        line-height: 1.65;
+        white-space: pre-wrap;
+        color: var(--ink);
+      }
+
+      .btn-sm {
+        appearance: none;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--ink);
+        padding: 4px 10px;
+        border-radius: 6px;
+        font-size: 0.76rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .btn-sm:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+
+      .form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      @media (max-width: 600px) {
+        .form-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .field--full {
+        grid-column: 1 / -1;
+      }
+
+      .field label {
+        font-size: 0.74rem;
+        font-weight: 600;
+        color: var(--ink-muted);
+      }
+
+      .field input,
+      .field select {
+        width: 100%;
+        padding: 7px 9px;
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        font-size: 0.85rem;
+        font-family: var(--sans);
+        background: var(--surface);
+        color: var(--ink);
+      }
+
+      .field input:focus,
+      .field select:focus {
+        outline: 2px solid rgba(15, 92, 77, 0.25);
+        border-color: var(--accent);
+      }
+
+      .audit-json {
+        margin: 0;
+        padding: 12px;
+        border-radius: 8px;
+        background: #161d24;
+        color: #d9e6f2;
+        font-family: var(--mono);
+        font-size: 0.76rem;
+        line-height: 1.5;
+        overflow-x: auto;
+        max-height: 300px;
+      }
+
+      .status-note {
+        font-size: 0.78rem;
+        color: var(--saffron);
+        margin-top: 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <h1>My Indian Address Project</h1>
+        <p>Standardized Indian Address Specification (v1.4) &amp; India Post DIGIPIN v2.0</p>
+      </div>
+      <div class="badges">
+        <span class="pill pill--green">Zero-Backend · ₹0/mo</span>
+        <span class="pill" id="resolver-mode-badge">Spatial Resolver: Initializing…</span>
+      </div>
+    </header>
+
+    <nav class="preset-bar" aria-label="Demo location presets">
+      <span class="preset-label">Presets:</span>
+      <div id="preset-buttons" style="display: flex; flex-wrap: wrap; gap: 8px"></div>
+    </nav>
+
+    <main class="layout">
+      <section class="map-pane" aria-label="Interactive map">
+        <div id="map"></div>
+        <div class="map-overlay">
+          Click anywhere on the map to resolve coordinates ·
+          <strong id="coord-readout">12.9669°N, 77.5869°E</strong>
+        </div>
+      </section>
+
+      <section class="studio-pane" aria-label="Address Studio">
+        <div class="digipin-banner">
+          <div>
+            <div class="digipin-meta">DIGIPIN v2.0 (Metadata Only — Never in Postal Lines)</div>
+            <div class="digipin-bare" id="digipin-bare">Raw: —</div>
+          </div>
+          <div class="digipin-code" id="digipin-badge" data-testid="digipin-badge">—</div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Standardized Postal Address (v1.4)</h2>
+            <button type="button" class="btn-sm" id="copy-address-btn">Copy Address</button>
+          </div>
+          <pre class="formatted-box" id="formatted-address" data-testid="formatted-address"></pre>
+          <div class="status-note" id="spatial-status-note" hidden></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Live Line 1 &amp; Delivery Editor</h2>
+            <span class="pill" id="active-location-pill">GBA HQ Bengaluru</span>
+          </div>
+          <div class="form-grid" id="line1-editor">
+            <div class="field">
+              <label for="input-cadastral">Cadastral No. (Sy. No., Gat No., P.T. Sheet No.)</label>
+              <input id="input-cadastral" type="text" placeholder="e.g. Sy. No. 48/2" />
+            </div>
+            <div class="field">
+              <label for="input-door">Door No. (or TC/CC/MC/VP code)</label>
+              <input id="input-door" type="text" placeholder="e.g. No. 21 or TC 14/1234" />
+            </div>
+            <div class="field">
+              <label for="input-old-door">Old Door No. (optional)</label>
+              <input id="input-old-door" type="text" placeholder="e.g. 10" />
+            </div>
+            <div class="field">
+              <label for="input-plot">Plot / Site / Chalta No.</label>
+              <input id="input-plot" type="text" placeholder="e.g. Plot No. 14 or Chalta No. 15" />
+            </div>
+            <div class="field field--full">
+              <label for="input-premise">Premise / Building Name</label>
+              <input id="input-premise" type="text" placeholder="e.g. GBA Headquarters" />
+            </div>
+            <div class="field">
+              <label for="input-tower">Tower / Wing / Block</label>
+              <input id="input-tower" type="text" placeholder="e.g. Central Wing" />
+            </div>
+            <div class="field">
+              <label for="input-floor">Floor</label>
+              <input id="input-floor" type="text" placeholder="e.g. 2nd Floor" />
+            </div>
+            <div class="field">
+              <label for="input-unit">Unit (Flat, Room, Suite)</label>
+              <input id="input-unit" type="text" placeholder="e.g. Room No. 204" />
+            </div>
+            <div class="field">
+              <label for="input-mode">Postal Mode</label>
+              <select id="input-mode">
+                <option value="STANDARD">STANDARD</option>
+                <option value="NON_POSTAL">NON_POSTAL</option>
+                <option value="MILITARY_POSTAL">MILITARY_POSTAL</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="input-street">Street</label>
+              <input id="input-street" type="text" placeholder="e.g. Nrupathunga Road" />
+            </div>
+            <div class="field">
+              <label for="input-micro">Micro-Locality</label>
+              <input id="input-micro" type="text" placeholder="e.g. Sampangi Rama Nagar" />
+            </div>
+            <div class="field">
+              <label for="input-landmark">Landmark (Quarantined)</label>
+              <input id="input-landmark" type="text" placeholder="e.g. Opposite Hudson Circle" />
+            </div>
+            <div class="field" id="apo-field" hidden>
+              <label for="input-apo">Military APO</label>
+              <input id="input-apo" type="text" value="56 APO" placeholder="e.g. 56 APO" />
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">JSON Audit Envelope</h2>
+          </div>
+          <pre class="audit-json" id="audit-json" data-testid="audit-json"></pre>
+        </div>
+      </section>
+    </main>
+
+    <script
+      src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"
+      crossorigin="anonymous"
+    ></script>
+    <script type="module" src="./src/app.js"></script>
+  </body>
+</html>
