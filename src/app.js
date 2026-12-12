@@ -66,7 +66,7 @@ function setEditorFields(values = {}) {
   els.street.value = values.street || '';
   els.micro.value = values.microLocality || '';
   els.landmark.value = values.landmark || '';
-  els.mode.value = values.mode || ADDRESS_MODES.STANDARD;
+  els.mode.value = values.mode || ADDRESS_MODES.CIVILIAN;
   els.apo.value = values.apo || '56 APO';
   els.apoField.hidden = els.mode.value !== ADDRESS_MODES.MILITARY_POSTAL;
 }
@@ -130,6 +130,7 @@ function renderAddressAndAudit() {
 
   const payload = {
     ...editor,
+    mainLocality: state.spatial.mainLocality || '',
     settlement: state.spatial.settlement,
     localBody: state.spatial.localBody,
     localBodyType: state.spatial.localBodyType,
@@ -204,7 +205,7 @@ async function applyCoordinates(lat, lon, preset = null) {
       street: preset.properties.street,
       microLocality: preset.properties.microLocality,
       landmark: preset.properties.landmark,
-      mode: preset.properties.mode || ADDRESS_MODES.STANDARD,
+      mode: preset.properties.mode || ADDRESS_MODES.CIVILIAN,
     });
   } else {
     state.activePresetId = null;
@@ -215,10 +216,10 @@ async function applyCoordinates(lat, lon, preset = null) {
     if (resolved.matched) {
       setEditorFields({
         ...(resolved.sampleLine1 || {}),
-        street: resolved.street || els.street.value,
-        microLocality: resolved.microLocality || els.micro.value,
-        landmark: resolved.landmark || els.landmark.value,
-        mode: els.mode.value,
+        street: resolved.street ?? '',
+        microLocality: resolved.microLocality ?? '',
+        landmark: resolved.landmark ?? '',
+        mode: resolved.mode || els.mode.value,
       });
     }
   }

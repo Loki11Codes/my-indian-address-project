@@ -29,6 +29,7 @@ function formatDemoPreset(presetId) {
 
 test('Demo 1: GBA HQ Bengaluru collapses umbrella metro sub-corporation and suppresses Taluk & CTS', () => {
   const res = formatDemoPreset('gba-hq-bengaluru');
+  assert.equal(res.audit.mode, 'CIVILIAN');
   assert.equal(res.audit.collapsedCorporationFrom, 'Bengaluru Central City Corporation');
   assert.equal(res.audit.cadastralSuppressed, true);
   assert.equal(res.audit.suppressedCadastralNo, 'City Survey No. 104');
@@ -39,13 +40,13 @@ test('Demo 1: GBA HQ Bengaluru collapses umbrella metro sub-corporation and supp
     'Nrupathunga Road (Opposite Hudson Circle),',
     'Sampangi Rama Nagar,',
     'Bengaluru,',
-    'Bengaluru Urban District,',
+    'Bengaluru Urban (Dist.),',
     'Karnataka \u2013 560 002',
   ]);
   assert.ok(!res.formatted.includes(res.metadata.digipin));
 });
 
-test('Demo 2: Kumbalgodu Bengaluru South keeps Survey No. (dependent Plot No.) and Bengaluru South Taluk', () => {
+test('Demo 2: Kumbalgodu Bengaluru South keeps Survey No. (dependent Plot No.) and Bengaluru South (Taluk)', () => {
   const res = formatDemoPreset('kumbalgodu-bengaluru-south');
   assert.equal(res.audit.cadastralSuppressed, false);
   assert.equal(res.audit.subDistrictSuppressed, false);
@@ -55,25 +56,27 @@ test('Demo 2: Kumbalgodu Bengaluru South keeps Survey No. (dependent Plot No.) a
     'Mysuru Road (Near Kumbalgodu Gate),',
     'Kumbalgodu Industrial Area,',
     'Kumbalgodu,',
-    'Bengaluru South Taluk, Bengaluru Urban District,',
+    'Bengaluru South (Taluk), Bengaluru Urban (Dist.),',
     'Karnataka \u2013 560 074',
   ]);
 });
 
-test('Demo 3: Sriharikota Second Launch Pad uses Andhra Pradesh Mandal label and Site No. + Survey No.', () => {
+test('Demo 3: Sriharikota Second Launch Pad uses exact coordinates (DIGIPIN 4TC 98T2 K5F), mainLocality, settlement, and Mandal', () => {
   const res = formatDemoPreset('sriharikota-slp');
+  assert.equal(res.audit.mode, 'CIVILIAN');
   assert.equal(res.audit.cadastralSuppressed, false);
+  assert.equal(res.metadata.digipin, '4TC98T2K5F');
+  assert.equal(res.metadata.digipinFormatted, '4TC 98T2 K5F');
   assert.deepEqual(res.lines, [
-    'Survey No. 12, Site No. 2, Second Launch Pad, SDSC SHAR, Umbilical Tower,',
-    'Launch Complex Road (Opposite Vehicle Assembly Building),',
-    'SHAR Project Range,',
+    'Satish Dhawan Space Centre, Second Launch Pad,',
     'Sriharikota,',
-    'Sullurpeta Mandal, Tirupati District,',
+    'Shar Project,',
+    'Sullurpeta (Mandal), Tirupati (Dist.),',
     'Andhra Pradesh \u2013 524 124',
   ]);
 });
 
-test('Demo 4: Fatorda Margao Goa preserves P.T. Sheet No. + Chalta No. and uses Goa Taluk', () => {
+test('Demo 4: Fatorda Margao Goa preserves P.T. Sheet No. + Chalta No. and uses Goa (Taluk)', () => {
   const res = formatDemoPreset('fatorda-margao-goa');
   assert.equal(res.audit.cadastralSuppressed, false);
   assert.deepEqual(res.lines, [
@@ -81,12 +84,12 @@ test('Demo 4: Fatorda Margao Goa preserves P.T. Sheet No. + Chalta No. and uses 
     'Dr. Miranda Road (Near Pandit Jawaharlal Nehru Stadium),',
     'Fatorda,',
     'Margao,',
-    'Salcete Taluk, South Goa District,',
+    'Salcete (Taluk), South Goa (Dist.),',
     'Goa \u2013 403 602',
   ]);
 });
 
-test('Demo 5: Pandakkal Mahe deduplicates Mahe Taluk inside Mahe District and formats UT Puducherry footer', () => {
+test('Demo 5: Pandakkal Mahe deduplicates Mahe Taluk inside Mahe (Dist.) and formats UT Puducherry footer', () => {
   const res = formatDemoPreset('pandakkal-mahe');
   assert.equal(res.audit.cadastralSuppressed, true);
   assert.equal(res.audit.subDistrictSuppressed, true);
@@ -97,7 +100,7 @@ test('Demo 5: Pandakkal Mahe deduplicates Mahe Taluk inside Mahe District and fo
     'Pandakkal Main Road (Near Pandakkal Junction),',
     'Palloor,',
     'Pandakkal,',
-    'Mahe District,',
+    'Mahe (Dist.),',
     'UT Puducherry \u2013 673 310',
   ]);
 });
@@ -127,7 +130,7 @@ test('Chennai Old/New door numbers format cleanly and suppress T.S. No.', () => 
     'Luz Church Road (Near Mylapore Tank),',
     'Mylapore,',
     'Chennai,',
-    'Chennai District,',
+    'Chennai (Dist.),',
     'Tamil Nadu \u2013 600 004',
   ]);
 });
@@ -168,7 +171,7 @@ test('Goa P.T. Sheet No. + Chalta No. remains visible even if a door number is a
 
   assert.equal(res.audit.cadastralSuppressed, false);
   assert.equal(res.lines[0], 'P.T. Sheet No. 19, Chalta No. 8, House No. 102, Villa Rodrigues,');
-  assert.equal(res.lines[3], 'Tiswadi Taluk, North Goa District,');
+  assert.equal(res.lines[3], 'Tiswadi (Taluk), North Goa (Dist.),');
   assert.equal(res.lines[4], 'Goa \u2013 403 001');
 });
 
@@ -193,7 +196,7 @@ test('Maharashtra Gat No. + Plot No. keeps parent Gat No. and uses Taluka label'
     'Gat No. 245, Plot No. 12, 4, Sahyadri Agro Park,',
     'Hinjewadi Phase 2 (Near Wipro Circle),',
     'Maan,',
-    'Mulshi Taluka, Pune District,',
+    'Mulshi (Taluka), Pune (Dist.),',
     'Maharashtra \u2013 411 057',
   ]);
 });
@@ -230,7 +233,7 @@ test('Haryana/Punjab in UT Chandigarh: UT-Footer deduplication drops District an
     pin: '134102',
   });
   assert.equal(haryanaRes.lines[1], 'Pinjore,');
-  assert.equal(haryanaRes.lines[2], 'Kalka Tehsil, Panchkula District,');
+  assert.equal(haryanaRes.lines[2], 'Kalka (Tehsil), Panchkula (Dist.),');
   assert.equal(haryanaRes.lines[3], 'Haryana \u2013 134 102');
 
   const punjabRes = formatIndianAddress({
@@ -241,7 +244,7 @@ test('Haryana/Punjab in UT Chandigarh: UT-Footer deduplication drops District an
     state: 'Punjab',
     pin: '140901',
   });
-  assert.equal(punjabRes.lines[2], 'Kharar Tehsil, SAS Nagar District,');
+  assert.equal(punjabRes.lines[2], 'Kharar (Tehsil), SAS Nagar (Dist.),');
   assert.equal(punjabRes.lines[3], 'Punjab \u2013 140 901');
 });
 
@@ -261,7 +264,7 @@ test('NON_POSTAL mode emits [NO POSTAL DELIVERY] in Footer', () => {
     'Khasra No. 19, Changthang Meteorological Outpost,',
     'Hanle Valley,',
     'Hanle,',
-    'Nyoma Tehsil, Leh District,',
+    'Nyoma (Tehsil), Leh (Dist.),',
     'UT Ladakh \u2013 [NO POSTAL DELIVERY]',
   ]);
   assert.equal(res.metadata.pin, null);
@@ -337,7 +340,7 @@ test('Exact state sub-district labels, NCT Delhi footer, and qualifier/local-bod
   });
   assert.equal(rootMatchRes.audit.subDistrictSuppressed, true);
   assert.equal(rootMatchRes.audit.subDistrictSuppressionReason, 'QUALIFIER_STRIPPED_ROOT_MATCH');
-  assert.equal(rootMatchRes.lines[2], 'Agra District,');
+  assert.equal(rootMatchRes.lines[2], 'Agra (Dist.),');
 });
 
 test('DIGIPIN v2.0 round-trip encoding/decoding and 3-4-3 space formatting without hyphens', () => {
@@ -365,7 +368,15 @@ test('DIGIPIN v2.0 round-trip encoding/decoding and 3-4-3 space formatting witho
   assert.throws(() => encodeDigipin(12.9, DIGIPIN_BOUNDS.maxLon + 0.1), RangeError);
 });
 
-test('Spatial resolver automatically activates 5-location demo fallback when /data/districts.topojson is absent', async () => {
+test('Spatial resolver automatically activates 5-location demo fallback with LGD numeric district codes', async () => {
+  const expectedLgd = {
+    'gba-hq-bengaluru': '525',
+    'kumbalgodu-bengaluru-south': '525',
+    'sriharikota-slp': '752',
+    'fatorda-margao-goa': '552',
+    'pandakkal-mahe': '599',
+  };
+
   const resolver = createSpatialResolver({
     basePath: '/data',
     fetchFn: async () => ({ ok: false, status: 404 }),
@@ -375,7 +386,7 @@ test('Spatial resolver automatically activates 5-location demo fallback when /da
     const resolved = await resolver.resolve(loc.lat, loc.lon);
     assert.equal(resolved.matched, true);
     assert.equal(resolved.source, 'DEMO_FALLBACK');
-    assert.equal(resolved.districtCode, loc.properties.districtCode);
+    assert.equal(resolved.districtCode, expectedLgd[loc.id]);
     assert.equal(resolved.pin, loc.properties.pin);
   }
 
@@ -407,11 +418,11 @@ test('Spatial resolver executes two-stage TopoJSON sharding when /data shards ex
 
   const mockFiles = {
     '/data/districts.topojson': makeSquareTopo('districts', 77.0, 12.5, 78.0, 13.5, {
-      district_code: 'KA-BLR-U',
+      district_code: '525',
       state: 'Karnataka',
       district: 'Bengaluru Urban',
     }),
-    '/data/districts/KA-BLR-U/subdistricts.topojson': makeSquareTopo(
+    '/data/districts/525/subdistricts.topojson': makeSquareTopo(
       'subdistricts',
       77.4,
       12.8,
@@ -419,7 +430,7 @@ test('Spatial resolver executes two-stage TopoJSON sharding when /data shards ex
       12.92,
       { subdistrict: 'Bengaluru South' }
     ),
-    '/data/districts/KA-BLR-U/settlements.topojson': makeSquareTopo(
+    '/data/districts/525/settlements.topojson': makeSquareTopo(
       'settlements',
       77.42,
       12.86,
@@ -427,7 +438,7 @@ test('Spatial resolver executes two-stage TopoJSON sharding when /data shards ex
       12.9,
       { settlement: 'Kumbalgodu', local_body_type: 'GRAM_PANCHAYAT' }
     ),
-    '/data/districts/KA-BLR-U/pins.topojson': makeSquareTopo('pins', 77.42, 12.86, 77.47, 12.9, {
+    '/data/districts/525/pins.topojson': makeSquareTopo('pins', 77.42, 12.86, 77.47, 12.9, {
       pin: '560074',
     }),
   };
@@ -446,7 +457,7 @@ test('Spatial resolver executes two-stage TopoJSON sharding when /data shards ex
   const first = await resolver.resolve(12.88, 77.446);
   assert.equal(first.matched, true);
   assert.equal(first.source, 'TOPOJSON_SHARDED');
-  assert.equal(first.districtCode, 'KA-BLR-U');
+  assert.equal(first.districtCode, '525');
   assert.equal(first.subDistrict, 'Bengaluru South');
   assert.equal(first.settlement, 'Kumbalgodu');
   assert.equal(first.pin, '560074');

@@ -18,7 +18,7 @@
 import { encodeDigipin, formatDigipinDisplay } from './digipin.js';
 
 export const ADDRESS_MODES = Object.freeze({
-  STANDARD: 'STANDARD',
+  CIVILIAN: 'CIVILIAN',
   NON_POSTAL: 'NON_POSTAL',
   MILITARY_POSTAL: 'MILITARY_POSTAL',
 });
@@ -202,7 +202,7 @@ const QUALIFIER_TOKENS = new Set([
 ]);
 
 const REVENUE_SUFFIX_RE =
-  /\s*(?:\b(?:revenue\s+circle|c\.?\s*d\.?\s*block|r\.?\s*d\.?\s*block|sub-?division|sub-?tehsil|taluka|taluk|mandal|circle|tehsil|district|dist\.?)\b)\s*$/i;
+  /\s*(?:\(\s*)?(?:revenue\s+circle|c\.?\s*d\.?\s*block|r\.?\s*d\.?\s*block|sub-?division|sub-?tehsil|taluka|taluk|mandal|circle|tehsil|district|dist\.?)(?:\s*\))?\s*$/i;
 
 const KERALA_DOTLESS_CODE_RE = /^(?:TC|CC|MC|VP)\s+\S+/i;
 const DEPENDENT_PLOT_RE = /\b(?:Plot|Site|Chalta)\s+No\.?\b/i;
@@ -411,7 +411,7 @@ export function formatPinCode(pin) {
 export function formatIndianAddress(input = {}) {
   const mode = Object.values(ADDRESS_MODES).includes(input.mode)
     ? input.mode
-    : ADDRESS_MODES.STANDARD;
+    : ADDRESS_MODES.CIVILIAN;
 
   const audit = {
     specVersion: '1.4',
@@ -525,7 +525,7 @@ export function formatIndianAddress(input = {}) {
     }
   }
 
-  // --- Settlement & Umbrella Metro Collapse ---
+  // --- Settlement, Main Locality & Umbrella Metro Collapse ---
   const corpCollapse = collapseUmbrellaMetro(input.localBody || input.corporation || '');
   const settlementCollapse = collapseUmbrellaMetro(input.settlement || '');
 
@@ -539,6 +539,12 @@ export function formatIndianAddress(input = {}) {
   if (collapsedFrom) {
     audit.collapsedCorporationFrom = collapsedFrom;
   }
+
+  const mainLocalityRaw = expandBannedShorthands(input.mainLocality);
+  const mainLocality =
+    mainLocalityRaw && mainLocalityRaw.toLowerCase() !== settlement.toLowerCase()
+      ? mainLocalityRaw
+      : '';
 
   // --- Jurisdiction & Revenue Line ---
   const jurisdiction = resolveJurisdiction(input.state);
@@ -587,7 +593,7 @@ export function formatIndianAddress(input = {}) {
   let subDistrictFormatted = '';
   if (includeSubDistrict) {
     const label = getSubDistrictLabel(input.state, input.subDistrictType || subDistrictRaw);
-    subDistrictFormatted = `${subDistrictBase} ${label}`;
+    subDistrictFormatted = `${subDistrictBase} (${label})`;
   }
 
   let includeDistrict = Boolean(districtBase);
@@ -601,7 +607,7 @@ export function formatIndianAddress(input = {}) {
     audit.districtDroppedForUt = true;
   }
 
-  const districtFormatted = includeDistrict ? `${districtBase} District` : '';
+  const districtFormatted = includeDistrict ? `${districtBase} (Dist.)` : '';
   const revenueParts = [];
   if (subDistrictFormatted) revenueParts.push(subDistrictFormatted);
   if (districtFormatted) revenueParts.push(districtFormatted);
@@ -622,6 +628,7 @@ export function formatIndianAddress(input = {}) {
   if (line1) lines.push(`${line1},`);
   if (street) lines.push(`${street},`);
   if (microLocality) lines.push(`${microLocality},`);
+  if (mainLocality) lines.push(`${mainLocality},`);
   if (settlement) lines.push(`${settlement},`);
   if (revenueLine) lines.push(`${revenueLine},`);
   lines.push(footerLine);
